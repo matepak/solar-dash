@@ -1,6 +1,6 @@
 // src/hooks/useNoaaMagData.js
 import { useState, useEffect, useCallback } from 'react';
-import { fetchMagData, fetchPlasmaData, PlasmaData, MagData, calculateSolarWindPropagationTime } from '../api/noaaApi';
+import { fetchMagData, fetchPlasmaData, MagData, calculateSolarWindPropagationTime } from '../api/noaaApi';
 
 const MAX_DATA_POINTS = 1000; // Limit the maximum number of data points
 
@@ -14,7 +14,8 @@ export function useNoaaMagData() {
             const data = await fetchMagData();
             // Only keep the most recent MAX_DATA_POINTS
             const limitedData = data.slice(-MAX_DATA_POINTS);
-            setData(limitedData as MagData[]);
+            setData(limitedData);
+            setError(null);
         } catch (error) {
             console.error('Error fetching NOAA magnetic field data:', error);
             setError('Failed to fetch data');
@@ -30,9 +31,11 @@ export function useNoaaMagData() {
             if (isMounted) {
                 setIsLoading(true);
                 await fetchData();
-                fetchPlasmaData().then(plasmaData => {
-                    console.log('propagationTime: ', calculateSolarWindPropagationTime(plasmaData));
-                });
+                fetchPlasmaData()
+                    .then(plasmaData => {
+                        console.log('propagationTime: ', calculateSolarWindPropagationTime(plasmaData));
+                    })
+                    .catch(error => console.error('Unable to calculate solar wind propagation time:', error));
             }
         };
 

@@ -6,8 +6,8 @@ const DSCOVR_DISTANCE_FROM_EARTH = 1500000 //km
 const KP_INDEX_URL = process.env.REACT_APP_KP_INDEX_URL || 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';
 const KP_FORECAST_URL = process.env.REACT_APP_KP_FORECAST_URL || 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json';
 const ALERTS_URL = process.env.REACT_APP_ALERTS_URL || 'https://services.swpc.noaa.gov/products/alerts.json';
-const NOAA_MAG_URL = process.env.REACT_APP_NOAA_MAG_URL || 'https://services.swpc.noaa.gov/products/solar-wind/mag-1-day.json';
-const NOAA_PLASMA_URL = process.env.REACT_APP_NOAA_PLASMA_URL || 'https://services.swpc.noaa.gov/products/solar-wind/plasma-1-day.json';
+const NOAA_MAG_URL = process.env.REACT_APP_NOAA_MAG_URL || 'https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json';
+const NOAA_PLASMA_URL = process.env.REACT_APP_NOAA_PLASMA_URL || 'https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json';
 // Define data types
 export interface KpIndexData {
   timeTag: Date;
@@ -83,6 +83,24 @@ export const mapKpToNoaaScale = (kpValue: number): string => {
   }
 };
 
+interface NoaaKpIndexRow {
+  time_tag: string;
+  Kp: number;
+  a_running: number;
+  station_count: number;
+}
+
+interface NoaaKpForecastRow {
+  time_tag: string;
+  kp: number;
+  observed: string;
+  noaa_scale: string | null;
+}
+
+// SWPC publishes UTC timestamps without a timezone suffix.
+const parseNoaaTime = (timeTag: string): Date =>
+  new Date(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(timeTag) ? `${timeTag}Z` : timeTag);
+
 // Function to fetch and process Kp index data
 export const fetchKpIndexData = async (): Promise<KpIndexData[]> => {
   try {
@@ -93,7 +111,17 @@ export const fetchKpIndexData = async (): Promise<KpIndexData[]> => {
       throw new Error('Unexpected Kp index data format: expected an array');
     }
 
-    // Skip the header row
+    if (!Array.isArray(data[0])) {
+      return data.map((row: NoaaKpIndexRow) => ({
+        timeTag: parseNoaaTime(row.time_tag),
+        kpValue: row.Kp,
+        aRunning: row.a_running,
+        stationCount: row.station_count,
+        color: mapKpToColor(row.Kp),
+      }));
+    }
+
+    // Legacy tabular feed: skip the header row
     const processedData = data.slice(1).map((row: any) => {
       const kpValue = parseFloat(row[1]);
       return {
@@ -112,6 +140,30 @@ export const fetchKpIndexData = async (): Promise<KpIndexData[]> => {
   }
 };
 
+interface RtswSample {
+  time_tag: string;
+  active: boolean;
+}
+
+interface RtswWindSample extends RtswSample {
+  proton_density: number | null;
+  proton_speed: number | null;
+  proton_temperature: number | null;
+}
+
+interface RtswMagSample extends RtswSample {
+  bx_gsm: number | null;
+  by_gsm: number | null;
+  bz_gsm: number | null;
+  phi_gsm: number | null;
+  theta_gsm: number | null;
+  bt: number | null;
+}
+
+const activeRtswSamples = <T extends RtswSample>(samples: T[]): T[] =>
+  samples.filter(sample => sample.active === true)
+    .sort((a, b) => a.time_tag.localeCompare(b.time_tag));
+
 // Function to fetch and process NOAA magnetic field data
 export const fetchMagData = async (): Promise<MagData[]> => {
   try {
@@ -122,7 +174,19 @@ export const fetchMagData = async (): Promise<MagData[]> => {
       throw new Error('Unexpected mag data format: expected an array');
     }
 
-    // Skip the header row
+    if (!Array.isArray(data[0])) {
+      return activeRtswSamples<RtswMagSample>(data).map(row => ({
+        timeTag: parseNoaaTime(row.time_tag),
+        bx_gsm: row.bx_gsm ?? NaN,
+        by_gsm: row.by_gsm ?? NaN,
+        bz_gsm: row.bz_gsm ?? NaN,
+        lon_gsm: row.phi_gsm ?? NaN,
+        lat_gsm: row.theta_gsm ?? NaN,
+        bt: row.bt ?? NaN,
+      }));
+    }
+
+    // Legacy tabular feed: skip the header row
     const processedData = data.slice(1).map((row: any) => {
       return {
         timeTag: new Date(row[0]),
@@ -152,7 +216,16 @@ export const fetchPlasmaData = async (): Promise<PlasmaData[]> => {
       throw new Error('Unexpected plasma data format: expected an array');
     }
 
-    // Skip the header row
+    if (!Array.isArray(data[0])) {
+      return activeRtswSamples<RtswWindSample>(data).map(row => ({
+        timeTag: parseNoaaTime(row.time_tag),
+        protonDensity: row.proton_density ?? NaN,
+        speed: row.proton_speed ?? NaN,
+        temperature: row.proton_temperature ?? NaN,
+      }));
+    }
+
+    // Legacy tabular feed: skip the header row
     const processedData = data.slice(1).map((row: any) => {
       return {
         timeTag: new Date(row[0]),
@@ -181,7 +254,21 @@ export const fetchKpForecastData = async (): Promise<KpForecastData[]> => {
       throw new Error('Unexpected Kp forecast data format: expected an array');
     }
 
-    // Skip the header row
+    if (!Array.isArray(data[0])) {
+      const rows: NoaaKpForecastRow[] = data;
+      return rows
+        .filter((row): row is NoaaKpForecastRow & Pick<KpForecastData, 'observed'> =>
+          row.observed === 'estimated' || row.observed === 'predicted'
+        )
+        .map(row => ({
+          timeTag: parseNoaaTime(row.time_tag),
+          kpValue: row.kp,
+          observed: row.observed,
+          noaaScale: row.noaa_scale ?? mapKpToNoaaScale(row.kp),
+        }));
+    }
+
+    // Legacy tabular feed: skip the header row
     const processedData = data.slice(1)
       .filter((row: any) => row[2] === 'estimated' || row[2] === 'predicted')
       .map((row: any) => {

@@ -1,12 +1,22 @@
 import fs from 'fs';
 import path from 'path';
-import { fetchLatestSolarImages } from './solarDataApi';
+import { fetchLatestSolarImages, sdoImageUrl } from './solarDataApi';
 
 test('serves SDO images from the site itself so they come from its cache, not straight from NASA', async () => {
   const images = await fetchLatestSolarImages('1024');
 
   expect(images).toHaveLength(15);
-  expect(images.find(image => image.channel === 'HMIIF')?.url).toBe('/sdo/latest_1024_HMIIF.jpg');
+  expect(images.find(image => image.channel === 'HMIIF')?.url).toMatch(/^\/sdo\/latest_1024_HMIIF\.jpg\?t=\d+$/);
+});
+
+// The CDN tells browsers to keep images for hours, so the address itself has to change when a newer image may exist
+test('gives an SDO image a new address every five minutes and the same one within them', () => {
+  const start = new Date('2026-12-05T15:40:00Z').getTime();
+  const url = sdoImageUrl('HMIIF', '512', start);
+
+  expect(url).toMatch(/^\/sdo\/latest_512_HMIIF\.jpg\?t=\d+$/);
+  expect(sdoImageUrl('HMIIF', '512', start + 4 * 60 * 1000 + 59 * 1000)).toBe(url);
+  expect(sdoImageUrl('HMIIF', '512', start + 5 * 60 * 1000)).not.toBe(url);
 });
 
 describe('nginx SDO image cache', () => {

@@ -2,6 +2,13 @@
 // them, because direct connections from browsers to sdo.gsfc.nasa.gov time out intermittently and NASA
 // forbids browser caching. In development src/setupProxy.js forwards the same path.
 export const SDO_BASE_URL = '/sdo';
+
+const SDO_URL_LIFETIME_MS = 5 * 60 * 1000;
+
+// The CDN in front of the site tells browsers to keep images for hours, whatever nginx says. The `t` value
+// changes every five minutes, so a newer image gets a new address; nginx ignores it when caching.
+export const sdoImageUrl = (channel: string, resolution: string, now: number = Date.now()): string =>
+  `${SDO_BASE_URL}/latest_${resolution}_${channel}.jpg?t=${Math.floor(now / SDO_URL_LIFETIME_MS)}`;
 const SDO_CHANNELS = ['0094', '0131', '0171', '0193', '0211', '0304', '0335', '1600', '1700', 'HMIB', 'HMII', 'HMID', 'HMIBC', 'HMIIF', 'HMIIC'];
 
 
@@ -55,8 +62,7 @@ export const fetchLatestSolarImages = async (resolution: string = '512'): Promis
 
     // Fetch images for each channel
     for (const channel of SDO_CHANNELS) {
-      const filename = `latest_${resolution}_${channel}.jpg`;
-      const url = `${SDO_BASE_URL}/${filename}`;
+      const url = sdoImageUrl(channel, resolution);
 
       images.push({
         channel,

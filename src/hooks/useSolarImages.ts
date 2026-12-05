@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchLatestSolarImages, SolarImage, SDO_BASE_URL } from '../api/solarDataApi';
+import { fetchLatestSolarImages, SolarImage, sdoImageUrl } from '../api/solarDataApi';
 
 interface SolarImagesHook {
   images: SolarImage[];
@@ -47,11 +47,7 @@ export const useSolarImages = (): SolarImagesHook => {
     return () => clearInterval(intervalId);
   }, []);
 
-  const getImageUrl = (image: SolarImage, resolution: string) => {
-    // Construct filename with the new resolution
-    const filename = `latest_${resolution}_${image.channel}.jpg`;
-    return `${SDO_BASE_URL}/${filename}`;
-  };
+  const getImageUrl = (image: SolarImage, resolution: string) => sdoImageUrl(image.channel, resolution);
 
   return {
     images,

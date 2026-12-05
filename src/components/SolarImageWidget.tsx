@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     Box,
     Paper,
@@ -10,7 +10,7 @@ import {
 } from '@mui/material';
 import { OpenInNew } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import { SDO_BASE_URL } from '../api/solarDataApi';
+import { sdoImageUrl } from '../api/solarDataApi';
 
 const CHANNEL = 'HMIIF';
 const RESOLUTION = '512';
@@ -26,9 +26,16 @@ const SolarImageWidget: React.FC = () => {
     const [hasError, setHasError] = useState(false);
 
     const [retries, setRetries] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
+
+    // Re-check the clock every minute so a dashboard left open moves on to the next image address
+    useEffect(() => {
+        const intervalId = setInterval(() => setNow(Date.now()), 60 * 1000);
+        return () => clearInterval(intervalId);
+    }, []);
 
     // A retry changes the URL so the browser requests the image again instead of reusing the failed load
-    const imageUrl = `${SDO_BASE_URL}/latest_${RESOLUTION}_${CHANNEL}.jpg${retries > 0 ? `?retry=${retries}` : ''}`;
+    const imageUrl = `${sdoImageUrl(CHANNEL, RESOLUTION, now)}${retries > 0 ? `&retry=${retries}` : ''}`;
 
     const retry = () => {
         setHasError(false);

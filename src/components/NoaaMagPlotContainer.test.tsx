@@ -46,6 +46,12 @@ test('shows each solar wind parameter in its own panel with the current value', 
   expect(bz.getByText('South')).toBeInTheDocument();
 });
 
+test('states that chart times are in UTC', () => {
+  render(<NoaaMagPlotContainer />);
+
+  expect(screen.getByRole('heading', { name: /Last 2 Hours/ })).toHaveTextContent('Times in UTC');
+});
+
 test('reports the propagation time derived from the current solar wind speed', () => {
   render(<NoaaMagPlotContainer />);
 

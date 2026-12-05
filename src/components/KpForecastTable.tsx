@@ -12,7 +12,7 @@ import {
   Alert,
   Box
 } from '@mui/material';
-import { format } from 'date-fns';
+import { formatUtcDateTime } from '../utils/utcTime';
 import { useKpForecastData } from '../hooks/useKpForecastData';
 import { mapKpToColor } from '../api/noaaApi';
 
@@ -58,7 +58,7 @@ const KpForecastTable: React.FC<KpForecastTableProps> = ({ className }) => {
         <Table stickyHeader aria-label="kp forecast table">
           <TableHead>
             <TableRow>
-              <TableCell>Date & Time</TableCell>
+              <TableCell>Date & Time (UTC)</TableCell>
               <TableCell>Kp Value</TableCell>
               <TableCell>NOAA Scale</TableCell>
               <TableCell>Status</TableCell>
@@ -70,7 +70,7 @@ const KpForecastTable: React.FC<KpForecastTableProps> = ({ className }) => {
               return (
                 <TableRow key={index} hover>
                   <TableCell>
-                    {format(new Date(row.timeTag), 'MMM dd, yyyy HH:mm')}
+                    {formatUtcDateTime(new Date(row.timeTag))}
                   </TableCell>
                   <TableCell
                     sx={{

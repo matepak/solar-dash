@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import Plot from 'react-plotly.js';
 import { Data, Layout } from 'plotly.js';
+import { toPlotlyUtc } from '../utils/utcTime';
 
 interface PlotData {
     timeTag: Date[];
@@ -55,7 +56,8 @@ function MagneticFieldPlot({ plotData }: { plotData: PlotData | null | undefined
         }
         const targetPoints = 200; // Target number of points for each series
         return {
-            timeTag: aggregateData(plotData.timeTag, targetPoints),
+            // Zone-less strings so Plotly draws UTC instead of converting to the browser's local time
+            timeTag: aggregateData(plotData.timeTag, targetPoints).map((time: Date) => toPlotlyUtc(time)),
             bx_gsm: aggregateData(plotData.bx_gsm, targetPoints),
             by_gsm: aggregateData(plotData.by_gsm, targetPoints),
             bz_gsm: aggregateData(plotData.bz_gsm, targetPoints),
@@ -133,14 +135,14 @@ function MagneticFieldPlot({ plotData }: { plotData: PlotData | null | undefined
     const layoutTimeSeries: Partial<Layout> = useMemo(() => ({
         height: 700,
         grid: { rows: 4, columns: 1, pattern: 'independent', roworder: 'top to bottom' },
-        xaxis: { anchor: 'y4', showgrid: true, gridcolor: '#ddd', tickformat: '%H:%M\n%Y-%m-%d' },
+        xaxis: { anchor: 'y4', title: { text: 'Time (UTC)' }, showgrid: true, gridcolor: '#ddd', tickformat: '%H:%M\n%Y-%m-%d' },
         yaxis: { domain: [0.75, 1.0], title: 'B (nT)', showgrid: true, gridcolor: '#ddd', zeroline: true, zerolinecolor: '#999', zerolinewidth: 1 },
         yaxis2: { domain: [0.5, 0.75], title: 'Bt (nT)', showgrid: true, gridcolor: '#ddd' },
         yaxis3: { domain: [0.25, 0.5], title: 'Lon (°)', showgrid: true, gridcolor: '#ddd' },
         yaxis4: { domain: [0, 0.25], title: 'Lat (°)', showgrid: true, gridcolor: '#ddd', zeroline: true, zerolinecolor: '#999', zerolinewidth: 1 },
         showlegend: true,
         legend: { orientation: 'h', x: 1, y: 1.02, xanchor: 'right', yanchor: 'bottom' },
-        margin: { l: 30, r: 30, t: 50, b: 50 },
+        margin: { l: 30, r: 30, t: 50, b: 70 },
         hovermode: 'x unified',
     }), []);
 

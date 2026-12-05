@@ -48,7 +48,7 @@ function NoaaMagPlotContainer() {
         <Paper sx={{ p: 2, boxShadow: 3 }}>
             <div>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <h2>NOAA SWPC Real-Time Solar Wind (Last 2 Hours)</h2>
+                    <h2>NOAA SWPC Real-Time Solar Wind (Last 2 Hours · Times in UTC)</h2>
                     <FormControlLabel
                         control={
                             <Switch
@@ -70,7 +70,7 @@ function NoaaMagPlotContainer() {
                 )}
                 {showRawData && (
                     <Box sx={{ mt: 2 }}>
-                        <h3>Magnetic Field Raw Data</h3>
+                        <h3>Magnetic Field Raw Data (Times in UTC)</h3>
                         {plotData ? (
                             <MagneticFieldPlot plotData={plotData} />
                         ) : (

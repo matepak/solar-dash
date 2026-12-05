@@ -8,7 +8,7 @@ import {
   useTheme as useMuiTheme
 } from '@mui/material';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
-import { format, subDays } from 'date-fns';
+import { subDays } from 'date-fns';
 import {
   BarChart,
   Bar,
@@ -21,6 +21,7 @@ import {
   BarProps
 } from 'recharts';
 import { useKpIndexData } from '../hooks/useKpIndexData';
+import { formatUtcTimeAndDay } from '../utils/utcTime';
 
 interface KpIndexGraphProps {
   className?: string;
@@ -48,7 +49,7 @@ const KpIndexGraph: React.FC<KpIndexGraphProps> = ({ className }) => {
         const maxKp = Math.max(...chunk.map(item => item.kpValue));
 
         aggregated.push({
-          time: format(new Date(chunk[0].timeTag), 'HH:mm MM/dd'),
+          time: formatUtcTimeAndDay(new Date(chunk[0].timeTag)),
           kp: avgKp,
           maxKp,
           color: chunk[0].color
@@ -59,7 +60,7 @@ const KpIndexGraph: React.FC<KpIndexGraphProps> = ({ className }) => {
     }
 
     return filtered.map(item => ({
-      time: format(new Date(item.timeTag), 'HH:mm MM/dd'),
+      time: formatUtcTimeAndDay(new Date(item.timeTag)),
       kp: item.kpValue,
       maxKp: item.kpValue,
       color: item.color
@@ -71,7 +72,7 @@ const KpIndexGraph: React.FC<KpIndexGraphProps> = ({ className }) => {
     if (active && payload && payload.length) {
       return (
         <Paper sx={{ p: 1.5, boxShadow: 3 }}>
-          <Typography variant="body2">Time: {label}</Typography>
+          <Typography variant="body2">Time: {label} UTC</Typography>
           <Typography
             variant="body2"
             sx={{
@@ -115,7 +116,7 @@ const KpIndexGraph: React.FC<KpIndexGraphProps> = ({ className }) => {
     >
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap' }}>
         <Typography variant="h6" gutterBottom component="div">
-          Kp Index History
+          Kp Index History (UTC)
         </Typography>
         <Box sx={{ display: 'flex', gap: 2 }}>
           <DatePicker

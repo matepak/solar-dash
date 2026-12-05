@@ -1,6 +1,5 @@
 import React, { useId, useMemo } from 'react';
 import { Alert, Box, Chip, Grid, Paper, Typography, useTheme } from '@mui/material';
-import { format } from 'date-fns';
 import {
   Area,
   AreaChart,
@@ -20,6 +19,7 @@ import {
   latestValue,
   toSeries,
 } from '../utils/solarWind';
+import { formatUtcTime } from '../utils/utcTime';
 
 const SOUTH_COLOR = '#f44336';
 const NORTH_COLOR = '#2e9e3f';
@@ -64,7 +64,7 @@ const EarthLabel = ({ viewBox, fill }: { viewBox?: { x: number; y: number }; fil
   );
 };
 
-const formatTime = (time: number) => format(new Date(time), 'HH:mm');
+const formatTime = (time: number) => formatUtcTime(time);
 
 const SolarWindPanel: React.FC<PanelProps> = ({
   testId, title, unit, axisLabel, decimals, color, series, timeDomain, earthMarkerTime, signed = false, zeroBased = false,
@@ -120,7 +120,7 @@ const SolarWindPanel: React.FC<PanelProps> = ({
           sx={{ fontWeight: 'bold' }}
         />
       </Box>
-      <Box sx={{ width: '100%', height: 200 }}>
+      <Box sx={{ width: '100%', height: 222 }}>
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={series} margin={{ top: 15, right: 10, left: 0, bottom: 0 }}>
             <defs>
@@ -143,6 +143,8 @@ const SolarWindPanel: React.FC<PanelProps> = ({
               tickFormatter={formatTime}
               tick={{ fontSize: 12, fill: axisColor }}
               stroke={axisColor}
+              height={48}
+              label={{ value: 'Time (UTC)', position: 'insideBottom', offset: 6, fill: axisColor, fontSize: 12 }}
             />
             <YAxis
               domain={zeroBased ? [0, 'auto'] : ['auto', 'auto']}
@@ -153,7 +155,7 @@ const SolarWindPanel: React.FC<PanelProps> = ({
             />
             <Tooltip
               isAnimationActive={false}
-              labelFormatter={label => formatTime(Number(label))}
+              labelFormatter={label => `${formatTime(Number(label))} UTC`}
               formatter={(value: number) => [`${value.toFixed(decimals)} ${unit}`, title]}
               contentStyle={{
                 backgroundColor: theme.palette.background.paper,

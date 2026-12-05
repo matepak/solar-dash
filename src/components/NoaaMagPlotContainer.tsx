@@ -1,11 +1,16 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNoaaMagData } from '../hooks/useNoaaMagData'; // Adjust path
 import MagneticFieldPlot from './MagneticFieldPlot'; // Adjust path
-import { Paper } from '@mui/material';
+import SolarWindCharts from './SolarWindCharts';
+import { Box, FormControlLabel, Paper, Switch } from '@mui/material';
+import { PlasmaData } from '../api/noaaApi';
+
+const NO_PLASMA_DATA: PlasmaData[] = [];
 
 function NoaaMagPlotContainer() {
     // Use the custom hook to get data and state
-    const { data: rawData, isLoading, error } = useNoaaMagData();
+    const { data: rawData, plasmaData, l1DistanceKm, isLoading, error } = useNoaaMagData();
+    const [showRawData, setShowRawData] = useState(false);
 
     // Process the raw data only when it changes
     // This useMemo hook optimizes performance by memoizing the plotData calculation
@@ -42,11 +47,36 @@ function NoaaMagPlotContainer() {
     return (
         <Paper sx={{ p: 2, boxShadow: 3 }}>
             <div>
-                <h2>NOAA SWPC Magnetic Field (Last 24 Hours)</h2>
-                {plotData ? (
-                    <MagneticFieldPlot plotData={plotData} />
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <h2>NOAA SWPC Real-Time Solar Wind (Last 2 Hours)</h2>
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                checked={showRawData}
+                                onChange={event => setShowRawData(event.target.checked)}
+                            />
+                        }
+                        label="Raw data"
+                    />
+                </Box>
+                {rawData ? (
+                    <SolarWindCharts
+                        magData={rawData}
+                        plasmaData={plasmaData ?? NO_PLASMA_DATA}
+                        l1DistanceKm={l1DistanceKm}
+                    />
                 ) : (
                     <div>Could not process plot data.</div> // Handle processing errors
+                )}
+                {showRawData && (
+                    <Box sx={{ mt: 2 }}>
+                        <h3>Magnetic Field Raw Data</h3>
+                        {plotData ? (
+                            <MagneticFieldPlot plotData={plotData} />
+                        ) : (
+                            <div>Could not process plot data.</div> // Handle processing errors
+                        )}
+                    </Box>
                 )}
             </div>
         </Paper>

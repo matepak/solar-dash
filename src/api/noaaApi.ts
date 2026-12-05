@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const DSCOVR_DISTANCE_FROM_EARTH = 1500000 //km
+// Nominal Earth-L1 distance, used when the spacecraft's actual position is unknown
+export const NOMINAL_L1_DISTANCE_KM = 1500000;
 
 // Set up API endpoints
 const KP_INDEX_URL = process.env.REACT_APP_KP_INDEX_URL || 'https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json';
@@ -8,6 +9,7 @@ const KP_FORECAST_URL = process.env.REACT_APP_KP_FORECAST_URL || 'https://servic
 const ALERTS_URL = process.env.REACT_APP_ALERTS_URL || 'https://services.swpc.noaa.gov/products/alerts.json';
 const NOAA_MAG_URL = process.env.REACT_APP_NOAA_MAG_URL || 'https://services.swpc.noaa.gov/json/rtsw/rtsw_mag_1m.json';
 const NOAA_PLASMA_URL = process.env.REACT_APP_NOAA_PLASMA_URL || 'https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json';
+const NOAA_EPHEMERIDES_URL = process.env.REACT_APP_NOAA_EPHEMERIDES_URL || 'https://services.swpc.noaa.gov/json/rtsw/rtsw_ephemerides_1h.json';
 // Define data types
 export interface KpIndexData {
   timeTag: Date;
@@ -160,6 +162,10 @@ interface RtswMagSample extends RtswSample {
   bt: number | null;
 }
 
+interface RtswEphemerisSample extends RtswSample {
+  x_gse: number | null;
+}
+
 const activeRtswSamples = <T extends RtswSample>(samples: T[]): T[] =>
   samples.filter(sample => sample.active === true)
     .sort((a, b) => a.time_tag.localeCompare(b.time_tag));
@@ -242,7 +248,30 @@ export const fetchPlasmaData = async (): Promise<PlasmaData[]> => {
   }
 };
 
+// Function to fetch how far upstream (towards the Sun, along GSE X) the active spacecraft is, in km
+export const fetchL1Distance = async (): Promise<number> => {
+  try {
+    const response = await axios.get(NOAA_EPHEMERIDES_URL);
+    const data = response.data;
 
+    if (!Array.isArray(data)) {
+      throw new Error('Unexpected ephemeris data format: expected an array');
+    }
+
+    const positions = activeRtswSamples<RtswEphemerisSample>(data)
+      .filter(sample => typeof sample.x_gse === 'number' && sample.x_gse > 0);
+    const latest = positions[positions.length - 1];
+
+    if (!latest) {
+      throw new Error('No active spacecraft position in ephemeris data');
+    }
+
+    return latest.x_gse as number;
+  } catch (error) {
+    console.error('Error fetching NOAA ephemeris data:', error);
+    throw error;
+  }
+};
 
 // Function to fetch and process Kp forecast data
 export const fetchKpForecastData = async (): Promise<KpForecastData[]> => {
@@ -300,8 +329,11 @@ export const fetchAlertsData = async (): Promise<AlertsData[]> => {
   }
 };
 
-// Function to calculate solar wind propagation time from DSCOVR to Earth
-export const calculateSolarWindPropagationTime = (plasmaData: PlasmaData[]): number => {
+// Function to calculate solar wind propagation time from the L1 spacecraft to Earth
+export const calculateSolarWindPropagationTime = (
+  plasmaData: PlasmaData[],
+  distanceKm: number = NOMINAL_L1_DISTANCE_KM
+): number => {
   const recentData = plasmaData.slice(-1)[0];
   // Check if recentData exists and has a valid speed property
   if (!recentData || typeof recentData.speed !== 'number' || isNaN(recentData.speed) || recentData.speed === 0) {
@@ -309,7 +341,7 @@ export const calculateSolarWindPropagationTime = (plasmaData: PlasmaData[]): num
     throw new Error('Invalid plasma data');
   }
   // Calculate the propagation time in minutes
-  return (DSCOVR_DISTANCE_FROM_EARTH / recentData.speed / 60);
+  return (distanceKm / recentData.speed / 60);
 };
 
 // Function to check if there's an active geomagnetic storm

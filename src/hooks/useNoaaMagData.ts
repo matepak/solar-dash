@@ -1,11 +1,13 @@
 // src/hooks/useNoaaMagData.js
 import { useState, useEffect, useCallback } from 'react';
-import { fetchMagData, fetchPlasmaData, MagData, calculateSolarWindPropagationTime } from '../api/noaaApi';
+import { fetchL1Distance, fetchMagData, fetchPlasmaData, MagData, PlasmaData } from '../api/noaaApi';
 
 const MAX_DATA_POINTS = 1000; // Limit the maximum number of data points
 
 export function useNoaaMagData() {
     const [data, setData] = useState<MagData[] | null>(null);
+    const [plasmaData, setPlasmaData] = useState<PlasmaData[] | null>(null);
+    const [l1DistanceKm, setL1DistanceKm] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -31,11 +33,27 @@ export function useNoaaMagData() {
             if (isMounted) {
                 setIsLoading(true);
                 await fetchData();
+                // The plasma feed is separate: its failure must not take the magnetic charts down
                 fetchPlasmaData()
-                    .then(plasmaData => {
-                        console.log('propagationTime: ', calculateSolarWindPropagationTime(plasmaData));
+                    .then(plasma => {
+                        if (isMounted) {
+                            setPlasmaData(plasma.slice(-MAX_DATA_POINTS));
+                        }
                     })
-                    .catch(error => console.error('Unable to calculate solar wind propagation time:', error));
+                    .catch(error => console.error('Error fetching NOAA plasma data:', error));
+                // Without a position the charts fall back to the nominal L1 distance
+                fetchL1Distance()
+                    .then(distance => {
+                        if (isMounted) {
+                            setL1DistanceKm(distance);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error fetching NOAA ephemeris data:', error);
+                        if (isMounted) {
+                            setL1DistanceKm(null);
+                        }
+                    });
             }
         };
 
@@ -50,5 +68,5 @@ export function useNoaaMagData() {
         };
     }, [fetchData]);
 
-    return { data, isLoading, error, refetch: fetchData };
+    return { data, plasmaData, l1DistanceKm, isLoading, error, refetch: fetchData };
 }

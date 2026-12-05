@@ -1,5 +1,8 @@
 import axios from 'axios';
-import { fetchKpForecastData, fetchKpIndexData, fetchMagData, fetchPlasmaData } from './noaaApi';
+import {
+  calculateSolarWindPropagationTime, fetchKpForecastData, fetchKpIndexData, fetchL1Distance, fetchMagData,
+  fetchPlasmaData,
+} from './noaaApi';
 
 jest.mock('axios', () => ({ get: jest.fn() }));
 const get = jest.mocked(axios.get);
@@ -76,4 +79,37 @@ test('uses both estimated and predicted NOAA Kp rows, excluding observations', a
     { timeTag: new Date('2026-11-30T21:00:00Z'), kpValue: 2.67, observed: 'estimated', noaaScale: 'G0' },
     { timeTag: new Date('2026-12-01T00:00:00Z'), kpValue: 5, observed: 'predicted', noaaScale: 'G1' },
   ]);
+});
+test('reads the upstream distance of the active spacecraft from its newest known position', async () => {
+  const position = { time_tag: '2026-12-05T13:00:00', active: true, source: 'SOLAR1', x_gse: 1393893 };
+  get.mockImplementation(async url => {
+    if (url !== 'https://services.swpc.noaa.gov/json/rtsw/rtsw_ephemerides_1h.json') {
+      throw new Error('HTTP 404: unexpected NOAA product');
+    }
+    return { data: [
+      { ...position, time_tag: '2026-12-05T14:00:00', active: false, source: 'ACE', x_gse: 1511586 },
+      { ...position, time_tag: '2026-12-05T14:00:00', x_gse: null },
+      position,
+      { ...position, time_tag: '2026-12-05T12:00:00', x_gse: 1393964 },
+    ] };
+  });
+
+  await expect(fetchL1Distance()).resolves.toBe(1393893);
+});
+
+test('rejects when the ephemeris has no usable position for the active spacecraft', async () => {
+  get.mockResolvedValue({ data: [
+    { time_tag: '2026-12-05T14:00:00', active: false, source: 'ACE', x_gse: 1511586 },
+    { time_tag: '2026-12-05T14:00:00', active: true, source: 'SOLAR1', x_gse: null },
+  ] });
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+
+  await expect(fetchL1Distance()).rejects.toThrow('No active spacecraft position');
+});
+
+test('scales the propagation time with the actual spacecraft distance', () => {
+  const sample = { timeTag: new Date('2026-12-05T14:00:00Z'), protonDensity: 1, speed: 500, temperature: 1 };
+
+  expect(calculateSolarWindPropagationTime([sample], 1200000)).toBe(40);
+  expect(calculateSolarWindPropagationTime([sample])).toBe(50);
 });

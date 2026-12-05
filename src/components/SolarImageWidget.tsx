@@ -25,7 +25,16 @@ const SolarImageWidget: React.FC = () => {
     const [loaded, setLoaded] = useState(false);
     const [hasError, setHasError] = useState(false);
 
-    const imageUrl = `${SDO_BASE_URL}/latest_${RESOLUTION}_${CHANNEL}.jpg`;
+    const [retries, setRetries] = useState(0);
+
+    // A retry changes the URL so the browser requests the image again instead of reusing the failed load
+    const imageUrl = `${SDO_BASE_URL}/latest_${RESOLUTION}_${CHANNEL}.jpg${retries > 0 ? `?retry=${retries}` : ''}`;
+
+    const retry = () => {
+        setHasError(false);
+        setLoaded(false);
+        setRetries(count => count + 1);
+    };
 
     return (
         <Paper
@@ -85,9 +94,14 @@ const SolarImageWidget: React.FC = () => {
                 )}
 
                 {hasError ? (
-                    <Typography variant="body2" color="text.secondary">
-                        Unable to load solar image
-                    </Typography>
+                    <Box sx={{ textAlign: 'center' }}>
+                        <Typography variant="body2" sx={{ color: 'grey.400' }} gutterBottom>
+                            Unable to load solar image
+                        </Typography>
+                        <Button size="small" variant="outlined" onClick={retry}>
+                            Try again
+                        </Button>
+                    </Box>
                 ) : (
                     <CardMedia
                         component="img"

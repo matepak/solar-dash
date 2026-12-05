@@ -1,5 +1,7 @@
-// Base URL for SDO images
-export const SDO_BASE_URL = process.env.REACT_APP_SDO_BASE_URL || 'https://sdo.gsfc.nasa.gov/assets/img/latest';
+// SDO images are served from this site's own /sdo/ path: nginx (nginx.conf) fetches them from NASA and caches
+// them, because direct connections from browsers to sdo.gsfc.nasa.gov time out intermittently and NASA
+// forbids browser caching. In development src/setupProxy.js forwards the same path.
+export const SDO_BASE_URL = '/sdo';
 const SDO_CHANNELS = ['0094', '0131', '0171', '0193', '0211', '0304', '0335', '1600', '1700', 'HMIB', 'HMII', 'HMID', 'HMIBC', 'HMIIF', 'HMIIC'];
 
 

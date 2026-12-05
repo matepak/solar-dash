@@ -23,7 +23,7 @@ const externalServices = [
   { name: 'Google Firebase', role: 'Sign-in and storage of account settings. Contacted only when you use an account.' },
   { name: 'Google Fonts', role: 'Delivers the font used on the site.' },
   { name: 'NOAA Space Weather Prediction Center', role: 'Source of space weather data and aurora forecast images, loaded directly by your browser.' },
-  { name: 'NASA Solar Dynamics Observatory', role: 'Source of solar images, loaded directly by your browser.' },
+  { name: 'NASA Solar Dynamics Observatory', role: 'Source of solar images. Our server fetches and caches them, so your browser does not contact NASA.' },
   { name: 'UNIS Kjell Henriksen Observatory and City of Hobart', role: 'Sources of live aurora camera images, loaded directly by your browser.' },
 ];
 

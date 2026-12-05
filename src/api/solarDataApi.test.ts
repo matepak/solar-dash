@@ -38,6 +38,12 @@ describe('nginx SDO image cache', () => {
     expect(block).toMatch(/proxy_cache_valid 200 \d+m;/);
   });
 
+  // A max-age would be raised to hours by the CDN's browser cache setting, freezing a 15-minute image
+  test('makes browsers and the CDN revalidate with this server instead of keeping their own copy', () => {
+    expect(block).toContain('add_header Cache-Control "no-cache";');
+    expect(block).not.toMatch(/max-age/);
+  });
+
   test('only forwards latest-image file names', () => {
     expect(block).toMatch(/if \(\$uri !~ "\^\/sdo\/latest_/);
     expect(block).toContain('return 404;');

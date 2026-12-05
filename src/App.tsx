@@ -16,6 +16,7 @@ import SolarImages from './pages/SolarImages';
 import NotFound from './pages/NotFound';
 import Alerts from './pages/Alerts';
 import AuroraImages from './pages/AuroraImages';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 
 // Layout
 import Layout from './components/Layout';
@@ -51,6 +52,7 @@ function App() {
             {!isDevelopment && <Route path="register" element={<Register />} />}
             <Route path="images" element={<SolarImages />} />
             <Route path="gallery" element={<AuroraImages />} />
+            <Route path="privacy" element={<PrivacyPolicy />} />
             <Route
               path="profile"
               element={

@@ -39,6 +39,8 @@ import { useAuth } from '../context/AuthContext';
 import { useAlerts } from '../context/AlertsContext';
 import { useKpIndexData } from '../hooks/useKpIndexData';
 import { playNotificationSound } from '../utils/notificationSound';
+import Footer from './Footer';
+import CookieConsent from './CookieConsent';
 
 const Layout: React.FC = () => {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -258,8 +260,10 @@ const Layout: React.FC = () => {
       >
         <Container maxWidth="lg">
           <Outlet />
+          <Footer />
         </Container>
       </Box>
+      <CookieConsent />
       {/* In-app push notification toast */}
       <Snackbar
         open={notificationOpen}

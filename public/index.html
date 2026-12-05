@@ -1,6 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
+    <script>
+      // Consent default for the Google tag. Must stay the first element of <head>: it has to run before any tag.
+      // Keep the key, version and shape in sync with src/utils/consent.ts.
+      (function () {
+        var stored = null;
+        try { stored = JSON.parse(localStorage.getItem('solarDashConsent')); } catch (e) {}
+        var analytics = !!stored && stored.version === 1 && stored.analytics === true && Date.now() < stored.expiresAt;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { window.dataLayer.push(arguments); }
+        gtag('consent', 'default', {
+          analytics_storage: analytics ? 'granted' : 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied'
+        });
+      })();
+    </script>
     <meta charset="utf-8" />
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
